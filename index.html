@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SharePoint</title>
+<style>
+  :root{
+    --sp-blue:#0078d4; --sp-dark:#106ebe; --ink:#201f1e; --muted:#605e5c;
+    --line:#e1dfdd; --bg:#f3f2f1; --card:#fff;
+    --green:#6aaa64; --yellow:#c9b458; --gray:#787c7e;
+    --key:#d3d6da; --tile-border:#d3d6da; --tile-filled:#878a8c;
+    --game-bg:#fff; --game-ink:#1a1a1b;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:var(--ink)}
+  button{font-family:inherit;cursor:pointer}
+  .hidden{display:none!important}
+
+  /* ---------- Sign-in disguise ---------- */
+  #login{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px;
+    background:linear-gradient(135deg,#f2f6fb 0%,#e8eef7 45%,#dbe7f5 100%)}
+  .login-card{background:#fff;width:min(440px,100%);padding:44px 44px 36px;box-shadow:0 8px 32px rgba(0,0,0,.14)}
+  .ms-logo{display:grid;grid-template-columns:12px 12px;gap:3px;margin-bottom:18px}
+  .ms-logo i{width:12px;height:12px;display:block}
+  .ms-logo i:nth-child(1){background:#f25022}.ms-logo i:nth-child(2){background:#7fba00}
+  .ms-logo i:nth-child(3){background:#00a4ef}.ms-logo i:nth-child(4){background:#ffb900}
+  .login-card h1{font-size:24px;font-weight:600;margin:0 0 14px}
+  .login-card p{font-size:14px;color:var(--muted);margin:0 0 18px;line-height:1.45}
+  .login-card input{width:100%;border:0;border-bottom:1px solid #8a8886;padding:8px 2px;font-size:16px;outline:none;margin-bottom:8px}
+  .login-card input:focus{border-bottom:2px solid var(--sp-blue)}
+  .login-err{color:#a4262c;font-size:13px;min-height:18px;margin:4px 0 8px}
+  .login-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+  .btn{border:1px solid #8a8886;background:#fff;padding:8px 26px;font-size:15px;min-height:36px}
+  .btn.primary{background:var(--sp-blue);border-color:var(--sp-blue);color:#fff}
+  .btn.primary:hover{background:var(--sp-dark)}
+  .login-links{font-size:13px;margin-top:20px;line-height:2}
+  .login-links a{color:var(--sp-blue);text-decoration:none}
+  .login-foot{margin-top:26px;font-size:12px;color:var(--muted);display:flex;gap:18px}
+
+
+  /* ---------- SharePoint disguise (modern team site) ---------- */
+  #home{min-height:100dvh;background:#fff;font-size:14px}
+  .appbar{height:48px;background:#000;color:#fff;display:flex;align-items:center;gap:6px;padding:0 8px;position:sticky;top:0;z-index:30}
+  .appbar .waffle-btn{width:48px;height:48px;background:none;border:0;display:flex;align-items:center;justify-content:center}
+  .waffle{display:grid;grid-template-columns:repeat(3,4px);gap:3px}
+  .waffle i{width:4px;height:4px;background:#fff;display:block}
+  .appbar .brand{font-size:16px;font-weight:600;padding:0 10px;white-space:nowrap}
+  .appbar .search{flex:1;max-width:468px;margin:0 auto;background:#fff;border-radius:4px;color:#605e5c;
+    font-size:14px;height:32px;display:flex;align-items:center;gap:8px;padding:0 10px;white-space:nowrap;overflow:hidden}
+  .appbar .search svg{flex:none}
+  .appbar .spacer{flex:1}
+  .appbar .suite-icon{width:48px;height:48px;background:none;border:0;color:#fff;display:flex;align-items:center;justify-content:center}
+  .appbar .suite-icon:hover,.appbar .waffle-btn:hover{background:#262626}
+  .avatar{width:32px;height:32px;border-radius:50%;background:#0078d4;color:#fff;display:flex;
+    align-items:center;justify-content:center;font-size:13px;font-weight:600;flex:none}
+  .site-header{display:flex;align-items:center;gap:14px;padding:14px 24px 10px;border-bottom:1px solid #edebe9;background:#fff;flex-wrap:wrap}
+  .site-logo{width:48px;height:48px;background:#038387;color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:600;flex:none}
+  .site-title{min-width:0}
+  .site-title h2{margin:0;font-size:20px;font-weight:600;line-height:1.25}
+  .site-title .sub{font-size:12px;color:#605e5c;display:flex;align-items:center;gap:5px;margin-top:1px}
+  .site-actions{margin-left:auto;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .site-actions .follow{color:#323130;display:flex;align-items:center;gap:6px}
+  .site-actions .members{color:#605e5c}
+  .sp-btn{border:1px solid #8a8886;background:#fff;color:#201f1e;font-size:14px;font-weight:600;
+    padding:6px 16px;min-height:32px;display:inline-flex;align-items:center;gap:7px}
+  .sp-btn:hover{background:#f3f2f1}
+  .sp-btn.blue{background:#0078d4;border-color:#0078d4;color:#fff}
+  .sp-btn.blue:hover{background:#106ebe}
+  .command-bar{display:flex;align-items:center;gap:4px;padding:6px 16px;border-bottom:1px solid #edebe9;background:#fff;flex-wrap:wrap}
+  .command-bar button{background:none;border:0;font-size:14px;color:#201f1e;padding:7px 10px;display:inline-flex;align-items:center;gap:7px}
+  .command-bar button:hover{background:#f3f2f1}
+  .command-bar .right{margin-left:auto;display:flex;align-items:center;gap:12px;color:#605e5c}
+  .sp-layout{display:flex;align-items:stretch}
+  .sidenav{width:208px;flex:none;background:#faf9f8;border-right:1px solid #edebe9;padding:18px 0 12px}
+  .sidenav div{padding:8px 20px;font-size:14px;color:#323130;cursor:pointer}
+  .sidenav div:hover{background:#f3f2f1}
+  .sidenav div.active{font-weight:600;box-shadow:inset 2px 0 0 #0078d4;background:#eff6fc}
+  .sidenav .edit{color:#0078d4;margin-top:14px;display:flex;gap:7px;align-items:center}
+  .sp-main{flex:1;min-width:0;padding:28px 36px 48px}
+  .sp-cols{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:44px;max-width:1240px;margin:0 auto}
+  .webpart{margin-bottom:38px}
+  .webpart>h3{font-size:20px;font-weight:600;margin:0 0 16px}
+  .news-hero{border:1px solid #edebe9}
+  .news-hero .art{height:250px;background:linear-gradient(180deg,#eef6fb,#dcecf7);overflow:hidden}
+  .news-hero .art svg{width:100%;height:100%;display:block}
+  .news-hero .body{padding:18px 20px 20px}
+  .news-hero .body h4{margin:0 0 8px;font-size:20px;font-weight:600;line-height:1.3}
+  .news-hero .body p{margin:0 0 16px;color:#605e5c;line-height:1.5}
+  .news-item{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid #edebe9;align-items:flex-start}
+  .news-thumb{width:86px;height:64px;flex:none}
+  .news-item h5{margin:0 0 4px;font-size:15px;font-weight:600}
+  .news-item p{margin:0;color:#605e5c;font-size:13px;line-height:1.45}
+  .news-item .meta{font-size:12px;color:#8a8886;margin-top:5px}
+  .activity-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .activity-card{border:1px solid #edebe9;background:#fff}
+  .activity-card .thumb{height:104px}
+  .activity-card .body{padding:12px 14px 14px}
+  .activity-card h5{margin:0 0 5px;font-size:14px;font-weight:600;line-height:1.35}
+  .activity-card p{margin:0;font-size:12px;color:#605e5c;line-height:1.45}
+  .quick-link{display:flex;align-items:center;gap:12px;padding:9px 0;color:#201f1e;cursor:pointer}
+  .quick-link:hover{text-decoration:underline}
+  .ql-icon{width:32px;height:32px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
+  .doc-commands{display:flex;gap:2px;border-bottom:1px solid #edebe9;padding-bottom:8px;margin-bottom:4px;flex-wrap:wrap}
+  .doc-commands button{background:none;border:0;font-size:14px;padding:6px 8px;display:inline-flex;gap:6px;align-items:center;color:#201f1e}
+  .doc-commands button:hover{background:#f3f2f1}
+  .doc-row{display:flex;align-items:center;gap:12px;padding:9px 6px;border-bottom:1px solid #f3f2f1;cursor:pointer}
+  .doc-row:hover{background:#f3f2f1}
+  .doc-row .name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .doc-row .when{font-size:12px;color:#8a8886;white-space:nowrap}
+  .file-icon{width:26px;height:26px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700}
+  .see-all{color:#0078d4;font-size:14px;margin-top:12px;display:inline-block;cursor:pointer}
+  .event-row{display:flex;gap:14px;padding:10px 0;border-bottom:1px solid #edebe9}
+  .event-date{width:46px;flex:none;text-align:center}
+  .event-date b{display:block;font-size:22px;font-weight:600;line-height:1.1}
+  .event-date span{font-size:11px;letter-spacing:.08em;color:#605e5c;text-transform:uppercase}
+  .event-row h5{margin:0 0 3px;font-size:14px;font-weight:600}
+  .event-row p{margin:0;font-size:12px;color:#605e5c}
+  .sp-footer{max-width:1240px;margin:6px auto 0;padding-top:16px;border-top:1px solid #edebe9;
+    display:flex;justify-content:space-between;color:#605e5c;font-size:12px;flex-wrap:wrap;gap:8px}
+  @media(max-width:980px){.sp-cols{grid-template-columns:1fr}.activity-grid{grid-template-columns:1fr 1fr}}
+  @media(max-width:720px){
+    .sidenav{display:none}.sp-main{padding:20px 16px 40px}
+    .appbar .search{display:none}.appbar .brand{padding:0 4px}
+    .site-header{padding:12px 16px}.activity-grid{grid-template-columns:1fr}
+    .site-actions .members{display:none}
+  }
+
+  /* ---------- Chat bubble + panel ---------- */
+  #bubble{position:fixed;right:18px;bottom:18px;z-index:20;width:56px;height:56px;border-radius:50%;
+    border:0;background:var(--sp-blue);color:#fff;font-size:24px;box-shadow:0 6px 20px rgba(0,0,0,.3);
+    animation:pulse 1.6s ease-in-out infinite}
+  #bubble .dot{position:absolute;top:-2px;right:-2px;background:#d13438;color:#fff;font-size:11px;
+    font-weight:700;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+  #panel{position:fixed;right:18px;bottom:18px;z-index:21;width:min(430px,calc(100vw - 16px));
+    height:min(760px,calc(100dvh - 24px));background:var(--game-bg);color:var(--game-ink);
+    border-radius:14px;box-shadow:0 18px 55px rgba(0,0,0,.35);display:flex;flex-direction:column;overflow:hidden}
+  #panel.full{right:0;bottom:0;width:100vw;height:100dvh;border-radius:0}
+  .chat-head{background:#201f1e;color:#fff;display:flex;align-items:center;gap:10px;padding:10px 12px;flex:none}
+  .chat-head .who{flex:1;min-width:0}
+  .chat-head .who b{display:block;font-size:15px}
+  .chat-head .who span{font-size:12px;color:#c8c6c4}
+  .icon-btn{background:none;border:0;color:inherit;font-size:19px;width:38px;height:38px;border-radius:8px;flex:none}
+  .icon-btn:hover{background:rgba(127,127,127,.22)}
+
+  /* ---------- Game ---------- */
+  #game{flex:1;display:flex;flex-direction:column;min-height:0;background:var(--game-bg)}
+  .game-head{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;
+    border-bottom:1px solid var(--tile-border);flex:none}
+  .game-head h1{font-size:26px;letter-spacing:.04em;margin:0;font-weight:800}
+  .game-head .side{display:flex;gap:2px;min-width:76px}
+  .game-head .side.right{justify-content:flex-end}
+  #date-line{text-align:center;font-size:12px;color:var(--muted);padding:7px 8px 0;flex:none}
+  body.dark{--game-bg:#121213;--game-ink:#f8f8f8;--key:#818384;--tile-border:#3a3a3c;--tile-filled:#565758;--muted:#a7a7a7}
+  body.hc{--green:#f5793a;--yellow:#85c0f9}
+  #board-wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:10px;min-height:0}
+  #board{display:grid;grid-template-rows:repeat(6,1fr);gap:5px;width:min(330px,86vw,calc((100dvh - 330px)*.833));min-width:240px}
+  .row{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+  .tile{aspect-ratio:1;border:2px solid var(--tile-border);display:flex;align-items:center;justify-content:center;
+    font-size:clamp(24px,7vw,34px);font-weight:800;text-transform:uppercase;user-select:none}
+  .tile.filled{border-color:var(--tile-filled);animation:pop .1s ease-in-out}
+  .tile.correct{background:var(--green);border-color:var(--green);color:#fff}
+  .tile.present{background:var(--yellow);border-color:var(--yellow);color:#fff}
+  .tile.absent{background:var(--gray);border-color:var(--gray);color:#fff}
+  .tile.flip{animation:flip .55s ease forwards}
+  .tile.bounce{animation:bounce 1s ease}
+  .row.shake{animation:shake .45s ease}
+  @keyframes pop{50%{transform:scale(1.12)}}
+  @keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(-90deg)}100%{transform:rotateX(0)}}
+  @keyframes shake{10%,90%{transform:translateX(-1px)}20%,80%{transform:translateX(2px)}
+    30%,50%,70%{transform:translateX(-4px)}40%,60%{transform:translateX(4px)}}
+  @keyframes bounce{0%,20%{transform:translateY(0)}40%{transform:translateY(-24px)}
+    50%{transform:translateY(4px)}60%{transform:translateY(-12px)}80%{transform:translateY(2px)}100%{transform:translateY(0)}}
+  #keyboard{padding:6px 6px calc(10px + env(safe-area-inset-bottom));flex:none;max-width:520px;width:100%;margin:0 auto}
+  .kb-row{display:flex;justify-content:center;gap:6px;margin-bottom:8px}
+  .key{flex:1;max-width:46px;height:56px;border:0;border-radius:4px;background:var(--key);color:var(--game-ink);
+    font-size:15px;font-weight:700;text-transform:uppercase;padding:0}
+  body.dark .key{color:#fff}
+  .key.wide{flex:1.6;max-width:72px;font-size:12px}
+  .key.correct{background:var(--green);color:#fff}
+  .key.present{background:var(--yellow);color:#fff}
+  .key.absent{background:var(--gray);color:#fff}
+  #toast{position:absolute;left:50%;top:86px;transform:translateX(-50%);background:var(--game-ink);
+    color:var(--game-bg);padding:11px 16px;border-radius:6px;font-weight:700;font-size:14px;z-index:40;
+    opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap;max-width:92vw}
+  #toast.show{opacity:1}
+
+  /* ---------- Modals ---------- */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
+  .sheet{background:var(--game-bg);color:var(--game-ink);width:min(460px,100%);max-height:92dvh;overflow:auto;
+    border-radius:14px;padding:24px;position:relative}
+  .sheet h2{margin:0 34px 14px 0;font-size:21px}
+  .sheet p,.sheet li{font-size:15px;line-height:1.5}
+  .sheet .close{position:absolute;top:12px;right:12px}
+  .ex-row{display:flex;gap:5px;margin:10px 0 4px}
+  .ex-tile{width:42px;height:42px;border:2px solid var(--tile-border);display:flex;align-items:center;
+    justify-content:center;font-weight:800;font-size:20px}
+  .ex-tile.correct{background:var(--green);border-color:var(--green);color:#fff}
+  .ex-tile.present{background:var(--yellow);border-color:var(--yellow);color:#fff}
+  .ex-tile.absent{background:var(--gray);border-color:var(--gray);color:#fff}
+  .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;margin:16px 0}
+  .stat-grid b{font-size:30px;display:block}
+  .stat-grid span{font-size:11px;color:var(--muted)}
+  .dist-row{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:14px}
+  .dist-bar{background:var(--gray);color:#fff;font-weight:700;text-align:right;padding:3px 8px;min-width:28px}
+  .dist-bar.today{background:var(--green)}
+  .big-btn{width:100%;border:0;border-radius:999px;background:var(--green);color:#fff;font-size:17px;
+    font-weight:800;padding:14px;margin-top:16px}
+  .ghost-btn{width:100%;border:1px solid var(--tile-border);border-radius:999px;background:none;
+    color:var(--game-ink);font-size:15px;font-weight:700;padding:12px;margin-top:10px}
+  .setting{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0;
+    border-bottom:1px solid var(--tile-border);font-size:16px}
+  .switch{width:52px;height:30px;border-radius:999px;border:0;background:var(--gray);position:relative;flex:none}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+  .switch[aria-checked="true"]{background:var(--green)}
+  .switch[aria-checked="true"]::after{left:25px}
+  #countdown{text-align:center;font-size:15px;margin-top:16px}
+  #countdown b{font-size:26px;display:block;letter-spacing:.06em}
+</style>
+</head>
+<body>
+
+<!-- Sign-in -->
+<section id="login">
+  <div class="login-card">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px"><div class="ms-logo" style="margin:0" aria-hidden="true"><i></i><i></i><i></i><i></i></div><span style="font-size:19px;font-weight:600;color:#737373">Microsoft</span></div>
+    <div id="login-step-email">
+      <h1>Sign in</h1>
+      <input id="email" type="email" placeholder="Email, phone, or Skype" autocomplete="username">
+      <div class="login-err" id="email-err"></div>
+      <p>No account? <a href="#" onclick="return false" style="color:#0067b8;text-decoration:none">Create one!</a></p><p style="margin-top:-8px"><a href="#" onclick="return false" style="color:#0067b8;text-decoration:none">Can’t access your account?</a></p>
+      <div class="login-actions"><button class="btn primary" id="email-next">Next</button></div>
+    </div>
+    <div id="login-step-pass" class="hidden">
+      <h1>Enter password</h1>
+      <p id="login-who"></p>
+      <input id="password" type="password" placeholder="Password" autocomplete="current-password">
+      <div class="login-err" id="pass-err"></div>
+      <div class="login-links"><a href="#" onclick="return false">Forgot my password</a></div>
+      <div class="login-actions">
+        <button class="btn" id="pass-back">Back</button>
+        <button class="btn primary" id="pass-next">Sign in</button>
+      </div>
+    </div>
+    <div style="border:1px solid #e1dfdd;padding:14px 16px;margin-top:22px;display:flex;gap:12px;align-items:center;font-size:14px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#201f1e" stroke-width="1.8"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 4l3 3M14 7l3 3"/></svg><span>Sign-in options</span></div>
+    <div class="login-foot"><span>Terms of use</span><span>Privacy &amp; cookies</span></div>
+  </div>
+</section>
+
+
+<!-- SharePoint home -->
+<section id="home" class="hidden">
+  <div class="appbar">
+    <button class="waffle-btn" aria-label="App launcher"><span class="waffle" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></button>
+    <div class="brand">SharePoint</div>
+    <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#605e5c" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span>Search this site</span></div>
+    <div class="spacer"></div>
+    <button class="suite-icon" aria-label="Notifications"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg></button>
+    <button class="suite-icon" aria-label="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.4 1z"/></svg></button>
+    <button class="suite-icon" aria-label="Help"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg></button>
+    <div class="avatar" id="avatar" style="margin:0 8px">K</div>
+  </div>
+
+  <div class="site-header">
+    <div class="site-logo">TS</div>
+    <div class="site-title">
+      <h2>Team Site</h2>
+      <div class="sub"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Private group</div>
+    </div>
+    <div class="site-actions">
+      <span class="follow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z"/></svg>Following</span>
+      <span class="members">24 members</span>
+      <button class="sp-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="m8.6 10.6 6.8-3.2M8.6 13.4l6.8 3.2"/></svg>Share</button>
+      <button class="sp-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 3a2.8 2.8 0 1 1 4 4L8 20l-5 1 1-5z"/></svg>Edit</button>
+    </div>
+  </div>
+
+  <div class="command-bar">
+    <button><span style="font-size:17px;line-height:1">+</span> New <span aria-hidden="true">▾</span></button>
+    <button>Page details</button>
+    <button>Analytics</button>
+    <div class="right"><span id="published-line">Published</span><span aria-hidden="true">⛶</span></div>
+  </div>
+
+  <div class="sp-layout">
+    <nav class="sidenav">
+      <div class="active">Home</div>
+      <div>Conversations</div>
+      <div>Documents</div>
+      <div>Notebook</div>
+      <div>Pages</div>
+      <div>Site contents</div>
+      <div>Recycle bin</div>
+      <div class="edit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 3a2.8 2.8 0 1 1 4 4L8 20l-5 1 1-5z"/></svg>Edit</div>
+    </nav>
+
+    <main class="sp-main">
+      <div class="sp-cols">
+        <div>
+          <section class="webpart">
+            <h3>News</h3>
+            <div class="news-hero">
+              <div class="art" aria-hidden="true">
+                <svg viewBox="0 0 640 250" preserveAspectRatio="xMidYMid slice">
+                  <rect width="640" height="250" fill="#e8f2f9"/>
+                  <circle cx="540" cy="52" r="90" fill="#d3e7f4"/>
+                  <rect x="70" y="34" width="300" height="182" rx="6" fill="#fff" stroke="#b9d2e4"/>
+                  <rect x="70" y="34" width="300" height="30" rx="6" fill="#0078d4"/>
+                  <circle cx="88" cy="49" r="5" fill="#fff" opacity=".85"/><circle cx="106" cy="49" r="5" fill="#fff" opacity=".6"/><circle cx="124" cy="49" r="5" fill="#fff" opacity=".4"/>
+                  <rect x="92" y="84" width="150" height="14" rx="3" fill="#323130"/>
+                  <rect x="92" y="110" width="256" height="8" rx="3" fill="#c8c6c4"/>
+                  <rect x="92" y="128" width="228" height="8" rx="3" fill="#c8c6c4"/>
+                  <rect x="92" y="146" width="196" height="8" rx="3" fill="#c8c6c4"/>
+                  <rect x="92" y="172" width="92" height="26" rx="2" fill="#0078d4"/>
+                  <rect x="420" y="150" width="16" height="66" fill="#8a6d4b"/>
+                  <path d="M428 150c-34-8-48-34-44-64 28 4 44 26 44 64z" fill="#4f9d69"/>
+                  <path d="M428 150c30-14 36-42 28-70-26 8-36 34-28 70z" fill="#67b57f"/>
+                  <path d="M428 152c-4-36 8-58 28-74 8 28-4 56-28 74z" fill="#3d8455"/>
+                  <path d="M398 216h60l-8 26h-44z" fill="#c46a4a"/>
+                  <rect x="0" y="242" width="640" height="8" fill="#cfe0ee"/>
+                </svg>
+              </div>
+              <div class="body">
+                <h4>Keep your team updated with news on your team site</h4>
+                <p>Share updates, announcements, and stories with everyone on the team. Add a news post to get started.</p>
+                <button class="sp-btn blue">Add News</button>
+              </div>
+            </div>
+            <div class="news-item">
+              <div class="news-thumb" style="background:linear-gradient(135deg,#0078d4,#50b6ff)"></div>
+              <div><h5>Weekly update</h5><p>Highlights from this week, upcoming milestones, and reminders for the team.</p>
+              <div class="meta">Team Site · <span class="news-date"></span></div></div>
+            </div>
+            <div class="news-item">
+              <div class="news-thumb" style="background:linear-gradient(135deg,#038387,#5fc9a7)"></div>
+              <div><h5>New resources in the library</h5><p>Reference guides and templates have been added to Documents.</p>
+              <div class="meta">Team Site · <span class="news-date"></span></div></div>
+            </div>
+          </section>
+
+          <section class="webpart">
+            <h3>Activity</h3>
+            <div class="activity-grid">
+              <div class="activity-card">
+                <div class="thumb" style="background:linear-gradient(135deg,#eef6fb,#cfe6f5)"></div>
+                <div class="body"><h5>Home</h5><p>Site page viewed <span class="news-date"></span></p></div>
+              </div>
+              <div class="activity-card">
+                <div class="thumb" style="background:linear-gradient(135deg,#f3f2f1,#e1dfdd)"></div>
+                <div class="body"><h5>Project Tracker</h5><p>Edited <span class="news-date"></span></p></div>
+              </div>
+              <div class="activity-card">
+                <div class="thumb" style="background:linear-gradient(135deg,#fdf3e7,#f6ddba)"></div>
+                <div class="body"><h5>Meeting Notes</h5><p>Edited <span class="news-date"></span></p></div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div>
+          <section class="webpart">
+            <h3>Quick links</h3>
+            <div class="quick-link"><span class="ql-icon" style="background:#0078d4">▦</span>Learn about a team site</div>
+            <div class="quick-link"><span class="ql-icon" style="background:#038387">▤</span>Learn how to add a page</div>
+            <div class="quick-link"><span class="ql-icon" style="background:#8764b8">▥</span>Calendar</div>
+            <div class="quick-link"><span class="ql-icon" style="background:#ca5010">▧</span>Forms</div>
+            <div class="quick-link"><span class="ql-icon" style="background:#498205">▨</span>Help desk</div>
+          </section>
+
+          <section class="webpart">
+            <h3>Documents</h3>
+            <div class="doc-commands">
+              <button><span style="font-size:16px;line-height:1">+</span> New ▾</button>
+              <button>Upload ▾</button>
+              <button>Sync</button>
+              <button>⋯</button>
+            </div>
+            <div class="doc-row"><span class="file-icon" style="background:#f7b731;color:#7a5200">▣</span><span class="name">General</span><span class="when news-date"></span></div>
+            <div class="doc-row"><span class="file-icon" style="background:#f7b731;color:#7a5200">▣</span><span class="name">Announcements</span><span class="when news-date"></span></div>
+            <div class="doc-row"><span class="file-icon" style="background:#2b579a">W</span><span class="name">Team Handbook.docx</span><span class="when news-date"></span></div>
+            <div class="doc-row"><span class="file-icon" style="background:#217346">X</span><span class="name">Project Tracker.xlsx</span><span class="when news-date"></span></div>
+            <div class="doc-row"><span class="file-icon" style="background:#b7472a">P</span><span class="name">Weekly Review.pptx</span><span class="when news-date"></span></div>
+            <div class="doc-row"><span class="file-icon" style="background:#c43e1c">▤</span><span class="name">Reference Guide.pdf</span><span class="when news-date"></span></div>
+            <a class="see-all">See all</a>
+          </section>
+
+          <section class="webpart">
+            <h3>Events</h3>
+            <div class="event-row"><div class="event-date"><b class="ev-day">19</b><span class="ev-mon">Dec</span></div>
+              <div><h5>Team sync</h5><p>10:00 AM – 10:30 AM · Conference room</p></div></div>
+            <div class="event-row"><div class="event-date"><b class="ev-day">19</b><span class="ev-mon">Dec</span></div>
+              <div><h5>Project review</h5><p>2:00 PM – 3:00 PM · Microsoft Teams meeting</p></div></div>
+            <div class="event-row"><div class="event-date"><b class="ev-day">19</b><span class="ev-mon">Dec</span></div>
+              <div><h5>Weekly wrap-up</h5><p>4:30 PM – 5:00 PM</p></div></div>
+          </section>
+        </div>
+      </div>
+      <div class="sp-footer"><span id="home-date"></span><span>Published · Edit</span></div>
+    </main>
+  </div>
+</section>
+
+<button id="bubble" class="hidden" aria-label="Open messages">💬<span class="dot">1</span></button>
+
+<!-- Chat panel / game -->
+<section id="panel" class="hidden" aria-label="Messages">
+  <div class="chat-head">
+    <div class="avatar">W</div>
+    <div class="who"><b>Word of the Day</b><span>Active now</span></div>
+    <button class="icon-btn" id="expand-btn" aria-label="Expand">⛶</button>
+    <button class="icon-btn" id="min-btn" aria-label="Minimize">−</button>
+    <button class="icon-btn" id="close-btn" aria-label="Close">✕</button>
+  </div>
+  <div id="game">
+    <div class="game-head">
+      <div class="side">
+        <button class="icon-btn" id="help-btn" aria-label="How to play">?</button>
+        <button class="icon-btn" id="day-btn" aria-label="National day">📅</button>
+      </div>
+      <h1>WORDLE</h1>
+      <div class="side right">
+        <button class="icon-btn" id="stats-btn" aria-label="Statistics">📊</button>
+        <button class="icon-btn" id="settings-btn" aria-label="Settings">⚙</button>
+      </div>
+    </div>
+    <div id="date-line"></div>
+    <div id="board-wrap"><div id="board" aria-label="Guess board"></div></div>
+    <div id="keyboard" aria-label="Keyboard"></div>
+  </div>
+  <div id="toast" role="status"></div>
+</section>
+
+<div id="modal-root"></div>
+<script>
+"use strict";
+/* ============================================================
+   DAILY WORD — peet updates this ONE line each morning.
+   date: the America/New_York date the word is for.
+   code: the word reversed, then base64 (keeps it out of plain sight).
+   If the date is stale (a morning update was missed), the game
+   falls back to a deterministic pick from ANSWERS so it never breaks.
+   ============================================================ */
+const DAILY = { date: "2026-12-19", code: "eXJyZW0=" };
+
+const ANSWERS = ("abide about above abuse actor acute adapt admit adobe adopt adore adult after again agent agile agree ahead alarm album alert alike alive alley allow alone aloud alpha altar alter amaze amber amend among ample amuse angel anger angle angry ankle annex annoy apart apple apply apron arbor arena argue arise aroma arose array arrow ashen aside asset attic audio audit avail avert avoid await awake award aware awful awoke axiom azure bacon badge badly bagel baker balmy banjo barge baron basic basil basin basis batch bathe baton bayou beach beard beast beech beefy began begin begun being belch belle belly below bench beret berry berth beset bevel bible bicep bilge billy binge bingo birch birth bison black blade blame bland blank blast blaze bleak bleed blend bless blind blink bliss blitz bloat block blond blood bloom blown bluff blunt blurt blush board boast bobby bongo bonus boost booth booty booze borne bosom bossy botch bough bound bowel boxer brace braid brain brake brand brass brave bravo brawl bread break breed briar bribe brick bride brief brine bring brink brisk broad broil broke brood brook broom broth brown brush brute buddy budge buggy build built bulge bulky bully bunch bunny burly burnt burst bushy buyer cabin cable cacao cache cadet cagey camel cameo canal candy canoe canon caper cargo carol carry carve caste catch cater caulk cause cease cedar cello chafe chain chair chalk champ chant chaos charm chart chase chasm cheap cheat check cheek cheer chess chest chief child chili chill chime chimp china chirp chive choir choke chord chore chose chuck chunk churn cider cigar civil claim clamp clang clash clasp class clean clear clerk click cliff climb cling clink cloak clock clone close cloth cloud clout clove clown cluck clump coach coast cobra cocoa comet comfy comic comma conch condo conic coral corgi corny corps couch cough could count coupe court coven cover covet covey cower crack craft cramp crane crank crash crate crave crawl craze crazy creak cream creed creek creep creme crepe crept cress crest cried crime crisp croak crock crone crony crook croon cross crowd crown crude cruel crumb crush crust crypt cubic cumin cupid cured curio curly curry curse curve curvy cushy cutie cycle daily dairy daisy dally dance dandy daunt dazed dealt death debit debut decay decor decoy defer deign deist deity delay delta delve denim dense depot depth derby deter deuce merry eager eagle early earth easel eaten ebony edict eerie egret eight eject elbow elder elect elite elope elude email embed ember empty enact endow enemy enjoy enter entry envoy epoch epoxy equal equip erase erect erode error erupt essay ether ethic ethos etude evade evict evoke exact exalt excel exile exist expel extra exude exult fable facet faint faith false famed fancy farce fatal fated fatty fault fauna favor feast fecal feign feint felon fence feral ferry fetal fetch fetid fetus fever fewer fiber fibre fiche fichu fickl field fiend fiery fifer fifth fifty fight gaily").split(" ");
+
+const $ = id => document.getElementById(id);
+const GATE = "1234"; // same entry gate as the original spec; a disguise, not security
+const WORDLIST_URL = "https://raw.githubusercontent.com/trizoza/dles/main/assets/words/enable/norvig-most-popular-5-letter-words.txt";
+const WIN_MSGS = ["Genius","Magnificent","Impressive","Splendid","Great","Phew"];
+const NATIONAL_DAYS = {
+  "12-18":"National Bake Cookies Day","12-19":"National Hard Candy Day",
+  "12-20":"National Sangria Day","12-21":"National Crossword Puzzle Day",
+  "12-22":"National Date Nut Bread Day","12-23":"National Roots Day",
+  "12-24":"National Eggnog Day","12-25":"National Pumpkin Pie Day",
+  "12-26":"National Candy Cane Day","12-27":"National Fruitcake Day",
+  "12-28":"National Card Playing Day","12-29":"National Pepper Pot Day",
+  "12-30":"National Bacon Day","12-31":"National Champagne Day",
+  "01-01":"National Bloody Mary Day","01-02":"National Science Fiction Day",
+  "01-03":"National Drinking Straw Day","01-04":"National Trivia Day",
+  "01-05":"National Whipped Cream Day","01-06":"National Bean Day",
+  "01-07":"National Bobblehead Day","01-08":"National Bubble Bath Day",
+  "01-09":"National Apricot Day","01-10":"National Houseplant Appreciation Day"
+};
+
+function etToday(){
+  return new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",
+    year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+}
+function hashStr(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function decodeDaily(){try{return atob(DAILY.code).split("").reverse().join("")}catch(e){return ""}}
+function scoreGuess(guess, answer){
+  const res = Array(5).fill("absent"), left = {};
+  for(let i=0;i<5;i++){
+    if(guess[i]===answer[i]) res[i]="correct";
+    else left[answer[i]] = (left[answer[i]]||0)+1;
+  }
+  for(let i=0;i<5;i++){
+    if(res[i]==="correct") continue;
+    if(left[guess[i]]>0){ res[i]="present"; left[guess[i]]--; }
+  }
+  return res;
+}
+
+/* ---------- state ---------- */
+const TODAY = etToday();
+const store = {
+  load(){ try{return JSON.parse(localStorage.getItem("wordle-github-v1"))||{}}catch(e){return{}} },
+  save(v){ try{localStorage.setItem("wordle-github-v1",JSON.stringify(v))}catch(e){} }
+};
+let S = Object.assign({
+  date:TODAY, guesses:[], done:false, won:false,
+  stats:{played:0,wins:0,streak:0,maxStreak:0,dist:[0,0,0,0,0,0],lastWinDate:""},
+  settings:{dark:false,hc:false}
+}, store.load());
+if(S.date !== TODAY){ S.date = TODAY; S.guesses = []; S.done = false; S.won = false; }
+let answer = (DAILY.date === TODAY && decodeDaily()) ||
+             ANSWERS[hashStr(TODAY) % ANSWERS.length];
+let allowed = null; // Set when the public word list loads; null = accept any 5 letters
+let current = "", busy = false;
+
+function persist(){ store.save(S); }
+function applySettings(){
+  document.body.classList.toggle("dark", !!S.settings.dark);
+  document.body.classList.toggle("hc", !!S.settings.hc);
+}
+
+/* ---------- board + keyboard ---------- */
+const boardEl = $("board"), kbEl = $("keyboard");
+for(let r=0;r<6;r++){
+  const row=document.createElement("div"); row.className="row"; row.id="row-"+r;
+  for(let c=0;c<5;c++){const t=document.createElement("div");t.className="tile";row.appendChild(t)}
+  boardEl.appendChild(row);
+}
+const KB_ROWS = ["qwertyuiop","asdfghjkl","zxcvbnm"];
+KB_ROWS.forEach((letters,i)=>{
+  const row=document.createElement("div"); row.className="kb-row";
+  if(i===2) row.appendChild(makeKey("Enter","enter","wide"));
+  for(const ch of letters) row.appendChild(makeKey(ch,ch,""));
+  if(i===2) row.appendChild(makeKey("⌫","back","wide"));
+  kbEl.appendChild(row);
+});
+function makeKey(label,value,cls){
+  const b=document.createElement("button");
+  b.className="key "+cls; b.textContent=label; b.dataset.key=value;
+  b.setAttribute("aria-label",value);
+  b.onclick=()=>press(value);
+  return b;
+}
+function toast(msg,ms=1600){
+  const t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),ms);
+}
+function renderCurrent(){
+  const r=S.guesses.length; if(r>5) return;
+  const tiles=$("row-"+r).children;
+  for(let c=0;c<5;c++){
+    tiles[c].textContent=current[c]||"";
+    tiles[c].classList.toggle("filled", !!current[c]);
+  }
+}
+function paintRow(r, guess, animate){
+  const scores=scoreGuess(guess,answer), tiles=$("row-"+r).children;
+  for(let c=0;c<5;c++){
+    const t=tiles[c]; t.textContent=guess[c];
+    const apply=()=>{t.classList.remove("filled");t.classList.add(scores[c])};
+    if(animate){ t.style.animationDelay=(c*0.18)+"s"; t.classList.add("flip");
+      setTimeout(apply, c*180+275); }
+    else apply();
+  }
+  return scores;
+}
+const KEY_RANK={absent:1,present:2,correct:3};
+function paintKeys(){
+  const best={};
+  for(const g of S.guesses){
+    const scores=scoreGuess(g,answer);
+    g.split("").forEach((ch,i)=>{
+      if(!best[ch] || KEY_RANK[scores[i]]>KEY_RANK[best[ch]]) best[ch]=scores[i];
+    });
+  }
+  document.querySelectorAll(".key").forEach(k=>{
+    const v=k.dataset.key;
+    k.classList.remove("correct","present","absent");
+    if(best[v]) k.classList.add(best[v]);
+  });
+}
+function restore(){
+  S.guesses.forEach((g,r)=>paintRow(r,g,false));
+  paintKeys(); renderCurrent();
+  $("date-line").textContent = new Date(TODAY+"T12:00:00").toLocaleDateString("en-US",
+    {weekday:"long",month:"long",day:"numeric",year:"numeric"}) + " · New word at midnight ET";
+}
+
+/* ---------- gameplay ---------- */
+function press(v){
+  if(busy || S.done || $("panel").classList.contains("hidden")) return;
+  if(v==="back"){ current=current.slice(0,-1); renderCurrent(); }
+  else if(v==="enter"){ submit(); }
+  else if(/^[a-z]$/.test(v) && current.length<5){ current+=v; renderCurrent(); }
+}
+document.addEventListener("keydown",e=>{
+  if($("modal-root").firstChild) { if(e.key==="Escape") closeModal(); return; }
+  if(e.metaKey||e.ctrlKey||e.altKey) return;
+  if(e.key==="Enter") press("enter");
+  else if(e.key==="Backspace") press("back");
+  else if(/^[a-zA-Z]$/.test(e.key)) press(e.key.toLowerCase());
+});
+function submit(){
+  if(current.length<5){ toast("Not enough letters"); shake(); return; }
+  if(allowed && !allowed.has(current) && current!==answer){
+    toast("Not in word list"); shake(); return;
+  }
+  const guess=current, r=S.guesses.length;
+  busy=true; current="";
+  S.guesses.push(guess);
+  paintRow(r,guess,true);
+  setTimeout(()=>{
+    paintKeys(); busy=false;
+    if(guess===answer) finish(true);
+    else if(S.guesses.length===6) finish(false);
+    else renderCurrent();
+    persist();
+  }, 5*180+350);
+}
+function shake(){
+  const row=$("row-"+S.guesses.length);
+  row.classList.remove("shake"); void row.offsetWidth; row.classList.add("shake");
+}
+function finish(won){
+  S.done=true; S.won=won;
+  const st=S.stats; st.played++;
+  if(won){
+    st.wins++; st.dist[S.guesses.length-1]++;
+    const yesterday=new Date(Date.now()-864e5);
+    const yStr=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",
+      year:"numeric",month:"2-digit",day:"2-digit"}).format(yesterday);
+    st.streak = (st.lastWinDate===yStr || st.lastWinDate===TODAY) ? st.streak+1 : 1;
+    st.lastWinDate=TODAY;
+    st.maxStreak=Math.max(st.maxStreak,st.streak);
+    const tiles=$("row-"+(S.guesses.length-1)).children;
+    for(let c=0;c<5;c++){tiles[c].style.animationDelay=(c*0.09)+"s";tiles[c].classList.add("bounce")}
+    toast(WIN_MSGS[S.guesses.length-1],2200);
+  } else {
+    st.streak=0;
+    toast(answer.toUpperCase(),3500);
+  }
+  persist();
+  setTimeout(showStats, won?1600:900);
+}
+function shareText(){
+  const grid=S.guesses.map(g=>scoreGuess(g,answer).map(s=>
+    s==="correct"?(S.settings.hc?"🟧":"🟩"):s==="present"?(S.settings.hc?"🟦":"🟨"):(S.settings.dark?"⬛":"⬜")
+  ).join("")).join("\n");
+  return "Wordle "+TODAY+" "+(S.won?S.guesses.length:"X")+"/6\n\n"+grid;
+}
+
+/* ---------- modals ---------- */
+function openModal(html){
+  $("modal-root").innerHTML='<div class="modal" id="modal-bg"><div class="sheet">'+
+    '<button class="icon-btn close" id="modal-close" aria-label="Close">✕</button>'+html+'</div></div>';
+  $("modal-close").onclick=closeModal;
+  $("modal-bg").onclick=e=>{if(e.target.id==="modal-bg")closeModal()};
+}
+function closeModal(){ $("modal-root").innerHTML=""; }
+function exRow(word,idx,cls){
+  return '<div class="ex-row">'+word.split("").map((ch,i)=>
+    '<div class="ex-tile'+(i===idx?" "+cls:"")+'">'+ch+'</div>').join("")+"</div>";
+}
+$("help-btn").onclick=()=>openModal(
+  "<h2>How to play</h2><p>Guess the word in 6 tries. Each guess must be a valid 5-letter word. "+
+  "The tile colors show how close your guess was.</p>"+
+  exRow("WEARY",0,"correct")+"<p><b>W</b> is in the word and in the correct spot.</p>"+
+  exRow("PILLS",1,"present")+"<p><b>I</b> is in the word but in the wrong spot.</p>"+
+  exRow("VAGUE",3,"absent")+"<p><b>U</b> is not in the word in any spot.</p>"+
+  "<p>A new word is available each day at midnight ET.</p>");
+$("day-btn").onclick=()=>{
+  const md=TODAY.slice(5), name=NATIONAL_DAYS[md];
+  openModal("<h2>📅 Today</h2><p>"+new Date(TODAY+"T12:00:00").toLocaleDateString("en-US",
+    {weekday:"long",month:"long",day:"numeric",year:"numeric"})+"</p>"+
+    (name?"<p style='font-size:20px'><b>"+name+"</b></p>"
+         :"<p>No observance on file for today. A good day for a coffee break either way.</p>"));
+};
+function showStats(){
+  const st=S.stats, pct=st.played?Math.round(100*st.wins/st.played):0;
+  const max=Math.max(1,...st.dist);
+  const dist=st.dist.map((n,i)=>'<div class="dist-row"><span>'+(i+1)+'</span>'+
+    '<div class="dist-bar'+(S.done&&S.won&&S.guesses.length===i+1?" today":"")+
+    '" style="width:'+Math.max(9,100*n/max)+'%">'+n+"</div></div>").join("");
+  const points=st.dist.reduce((sum,n,i)=>sum+n*[100,80,60,40,25,15][i],0)+(st.played-st.wins)*5;
+  openModal("<h2>Statistics</h2>"+
+    '<div class="stat-grid"><div><b>'+st.played+'</b><span>Played</span></div>'+
+    "<div><b>"+pct+"</b><span>Win %</span></div>"+
+    "<div><b>"+st.streak+"</b><span>Current streak</span></div>"+
+    "<div><b>"+st.maxStreak+"</b><span>Max streak</span></div></div>"+
+    "<h3>Guess distribution</h3>"+dist+
+    "<p>Local points: <b>"+points+"</b> · Saved on this device only. "+
+    "A shared coworker leaderboard needs a backend, which GitHub Pages does not have.</p>"+
+    (S.done?'<div id="countdown">Next word in<b id="cd">--:--:--</b></div>'+
+      '<button class="big-btn" id="share-btn">Share result</button>':""));
+  if(S.done){
+    const tick=()=>{
+      const now=new Date(), et=new Date(now.toLocaleString("en-US",{timeZone:"America/New_York"}));
+      const end=new Date(et); end.setHours(24,0,0,0);
+      let s=Math.max(0,Math.floor((end-et)/1000));
+      const el=$("cd"); if(!el) return;
+      el.textContent=[s/3600,s/60%60,s%60].map(v=>String(Math.floor(v)).padStart(2,"0")).join(":");
+    };
+    tick(); const iv=setInterval(()=>{if(!$("cd"))clearInterval(iv);else tick()},1000);
+    $("share-btn").onclick=async()=>{
+      const text=shareText();
+      try{
+        if(navigator.share){ await navigator.share({text}); }
+        else{ await navigator.clipboard.writeText(text); toast("Copied to clipboard"); }
+      }catch(e){ /* user cancelled share sheet */ }
+    };
+  }
+}
+$("stats-btn").onclick=showStats;
+$("settings-btn").onclick=()=>{
+  openModal("<h2>Settings</h2>"+
+    '<div class="setting"><span>Dark theme</span><button class="switch" id="set-dark" role="switch" aria-checked="'+!!S.settings.dark+'"></button></div>'+
+    '<div class="setting"><span>High contrast mode</span><button class="switch" id="set-hc" role="switch" aria-checked="'+!!S.settings.hc+'"></button></div>'+
+    '<button class="ghost-btn" id="reset-btn">Reset local stats and today\u2019s board</button>');
+  $("set-dark").onclick=e=>{S.settings.dark=!S.settings.dark;
+    e.currentTarget.setAttribute("aria-checked",S.settings.dark);applySettings();persist()};
+  $("set-hc").onclick=e=>{S.settings.hc=!S.settings.hc;
+    e.currentTarget.setAttribute("aria-checked",S.settings.hc);applySettings();persist();paintKeys()};
+  $("reset-btn").onclick=()=>{localStorage.removeItem("wordle-github-v1");location.reload()};
+};
+
+/* ---------- disguise flow ---------- */
+function showHome(){
+  $("login").classList.add("hidden");
+  $("home").classList.remove("hidden");
+  $("bubble").classList.remove("hidden");
+  const d=new Date(TODAY+"T12:00:00");
+  $("home-date").textContent=d.toLocaleDateString("en-US",
+    {weekday:"long",month:"long",day:"numeric",year:"numeric"});
+  const short=d.toLocaleDateString("en-US",{month:"numeric",day:"numeric",year:"numeric"});
+  document.querySelectorAll(".news-date").forEach(el=>el.textContent=short);
+  document.querySelectorAll(".ev-day").forEach(el=>el.textContent=d.getDate());
+  document.querySelectorAll(".ev-mon").forEach(el=>el.textContent=
+    d.toLocaleDateString("en-US",{month:"short"}));
+  $("published-line").textContent="Published "+short;
+}
+function openPanel(){
+  $("panel").classList.remove("hidden");
+  $("bubble").classList.add("hidden");
+}
+$("email-next").onclick=()=>{
+  const v=$("email").value.trim();
+  if(!v){$("email-err").textContent="Enter a valid email address, phone number, or Skype name.";return}
+  $("email-err").textContent=""; $("login-who").textContent=v;
+  $("avatar").textContent=v[0].toUpperCase();
+  $("login-step-email").classList.add("hidden");
+  $("login-step-pass").classList.remove("hidden");
+  $("password").focus();
+};
+$("email").addEventListener("keydown",e=>{if(e.key==="Enter")$("email-next").click()});
+$("pass-back").onclick=()=>{
+  $("login-step-pass").classList.add("hidden");
+  $("login-step-email").classList.remove("hidden");
+};
+function tryLogin(){
+  if($("password").value===GATE){ $("pass-err").textContent=""; showHome(); }
+  else $("pass-err").textContent="Your account or password is incorrect. If you don't remember your password, reset it now.";
+}
+$("pass-next").onclick=tryLogin;
+$("password").addEventListener("keydown",e=>{if(e.key==="Enter")tryLogin()});
+$("bubble").onclick=openPanel;
+$("min-btn").onclick=()=>{$("panel").classList.add("hidden");$("bubble").classList.remove("hidden")};
+$("close-btn").onclick=()=>{$("panel").classList.add("hidden");$("bubble").classList.remove("hidden")};
+$("expand-btn").onclick=()=>{
+  const p=$("panel"); p.classList.toggle("full");
+  $("expand-btn").textContent=p.classList.contains("full")?"🗗":"⛶";
+};
+
+/* ---------- word list (public domain ENABLE, via CC0 collection) ---------- */
+async function loadWordList(){
+  try{
+    const cached=localStorage.getItem("wordle-wordlist-v1");
+    if(cached){ allowed=new Set(cached.split(" ")); return; }
+    const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),4000);
+    const res=await fetch(WORDLIST_URL,{signal:ctl.signal}); clearTimeout(to);
+    if(!res.ok) throw new Error(res.status);
+    const words=(await res.text()).split(/\s+/).map(w=>w.trim().toLowerCase())
+      .filter(w=>/^[a-z]{5}$/.test(w));
+    if(words.length<1000) throw new Error("short list");
+    allowed=new Set(words);
+    try{localStorage.setItem("wordle-wordlist-v1",words.join(" "))}catch(e){}
+    // If no morning override is set for today, rotate through the full
+    // popular-word list instead of the small built-in fallback.
+    if(DAILY.date!==TODAY && S.guesses.length===0){
+      answer=words[hashStr(TODAY)%words.length];
+    }
+  }catch(e){ allowed=null; /* offline: accept any 5 letters rather than reject real words */ }
+}
+
+/* ---------- boot ---------- */
+applySettings();
+restore();
+loadWordList();
+if(new URLSearchParams(location.search).has("game")){ showHome(); openPanel(); }
+</script>
+</body>
+</html>
