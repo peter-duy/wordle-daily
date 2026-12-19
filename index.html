@@ -185,6 +185,13 @@
   .key.correct{background:var(--green);color:#fff}
   .key.present{background:var(--yellow);color:#fff}
   .key.absent{background:var(--gray);color:#fff}
+  #share-bar{display:none;padding:0 12px 10px;flex:none}
+  #share-bar.show{display:block}
+  #share-bar button{width:100%;border:0;border-radius:999px;background:var(--green);color:#fff;
+    font-size:16px;font-weight:800;padding:13px}
+  #share-preview{background:rgba(127,127,127,.12);border-radius:10px;padding:14px;
+    font-size:17px;line-height:1.35;white-space:pre-wrap;word-break:break-word;margin:16px 0 0;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
   #toast{position:absolute;left:50%;top:86px;transform:translateX(-50%);background:var(--game-ink);
     color:var(--game-bg);padding:11px 16px;border-radius:6px;font-weight:700;font-size:14px;z-index:40;
     opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap;max-width:92vw}
@@ -502,6 +509,7 @@
     <div id="date-line"></div>
     <div id="board-wrap"><div id="board" aria-label="Guess board"></div></div>
     <div id="keyboard" aria-label="Keyboard"></div>
+    <div id="share-bar"><button id="copy-btn">📋 Copy result</button></div>
   </div>
   <div id="toast" role="status"></div>
 </section>
@@ -643,7 +651,7 @@ function paintKeys(){
 }
 function restore(){
   S.guesses.forEach((g,r)=>paintRow(r,g,false));
-  paintKeys(); renderCurrent();
+  paintKeys(); renderCurrent(); updateShareBar();
   $("date-line").textContent = new Date(TODAY+"T12:00:00").toLocaleDateString("en-US",
     {weekday:"long",month:"long",day:"numeric",year:"numeric"}) + " · New word at midnight ET";
 }
@@ -701,15 +709,31 @@ function finish(won){
     st.streak=0;
     toast(answer.toUpperCase(),3500);
   }
-  persist();
+  persist(); updateShareBar();
   setTimeout(showStats, won?1600:900);
 }
 function shareText(){
   const grid=S.guesses.map(g=>scoreGuess(g,answer).map(s=>
     s==="correct"?(S.settings.hc?"🟧":"🟩"):s==="present"?(S.settings.hc?"🟦":"🟨"):(S.settings.dark?"⬛":"⬜")
   ).join("")).join("\n");
-  return "Wordle "+TODAY+" "+(S.won?S.guesses.length:"X")+"/6\n\n"+grid;
+  return "Wordle "+TODAY+" "+(S.won?S.guesses.length:"X")+"/6\n\n"+grid+"\n\nhttps://peter-duy.github.io/wordle-daily/";
 }
+
+async function copyResult(){
+  const text=shareText();
+  try{ await navigator.clipboard.writeText(text); toast("Copied — paste it anywhere"); return; }
+  catch(e){}
+  const ta=document.createElement("textarea");
+  ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand("copy"); toast("Copied — paste it anywhere"); }
+  catch(e){ toast("Copy failed — long-press the grid to copy"); }
+  ta.remove();
+}
+function updateShareBar(){
+  $("share-bar").classList.toggle("show", !!S.done);
+}
+$("copy-btn").onclick=copyResult;
 
 /* ---------- modals ---------- */
 function openModal(html){
@@ -752,8 +776,10 @@ function showStats(){
     "<h3>Guess distribution</h3>"+dist+
     "<p>Local points: <b>"+points+"</b> · Saved on this device only. "+
     "A shared coworker leaderboard needs a backend, which GitHub Pages does not have.</p>"+
-    (S.done?'<div id="countdown">Next word in<b id="cd">--:--:--</b></div>'+
-      '<button class="big-btn" id="share-btn">Share result</button>':""));
+    (S.done?'<pre id="share-preview"></pre>'+
+      '<button class="big-btn" id="copy-btn-modal">📋 Copy result</button>'+
+      '<button class="ghost-btn" id="share-btn">Share…</button>'+
+      '<div id="countdown">Next word in<b id="cd">--:--:--</b></div>':""));
   if(S.done){
     const tick=()=>{
       const now=new Date(), et=new Date(now.toLocaleString("en-US",{timeZone:"America/New_York"}));
@@ -763,11 +789,13 @@ function showStats(){
       el.textContent=[s/3600,s/60%60,s%60].map(v=>String(Math.floor(v)).padStart(2,"0")).join(":");
     };
     tick(); const iv=setInterval(()=>{if(!$("cd"))clearInterval(iv);else tick()},1000);
+    $("share-preview").textContent=shareText();
+    $("copy-btn-modal").onclick=copyResult;
     $("share-btn").onclick=async()=>{
       const text=shareText();
       try{
         if(navigator.share){ await navigator.share({text}); }
-        else{ await navigator.clipboard.writeText(text); toast("Copied to clipboard"); }
+        else{ await copyResult(); }
       }catch(e){ /* user cancelled share sheet */ }
     };
   }
