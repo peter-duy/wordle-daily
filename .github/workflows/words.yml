@@ -10,10 +10,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: PYTHONHASHSEED=0 python3 generate_words.py
+      - run: sudo apt-get update && sudo apt-get install -y wamerican-large wbritish-large
+      - run: python3 generate_words.py
       - run: |
           git config user.name github-actions
           git config user.email github-actions@github.com
           git add words.json
-          git diff --cached --quiet || git commit -m 'Generate words.json'
+          git diff --cached --quiet || git commit -m 'Generate words.json from dictionary'
           git push
