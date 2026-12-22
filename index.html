@@ -97,7 +97,7 @@ main{max-width:520px;margin:0 auto;padding:10px 10px 22px;display:flex;flex-dire
 </header>
 <main>
 <div id="dateLine"></div>
-<div id="updatedLine">Updated as of Dec 21, 2026 at 9:44 PM EST</div><div id="modeBar"><button class="mode-btn" id="dailyBtn" aria-pressed="true">Daily</button><button class="mode-btn" id="practiceBtn" aria-pressed="false">Practice</button><button class="mode-btn" id="newWordBtn" hidden>↻ New word</button></div><div id="modeLine">Daily puzzle</div>
+<div id="updatedLine">Updated as of Dec 21, 2026 at 10:01 PM EST</div><div id="modeBar"><button class="mode-btn" id="dailyBtn" aria-pressed="true">Daily</button><button class="mode-btn" id="practiceBtn" aria-pressed="false">Practice</button><button class="mode-btn" id="newWordBtn" hidden>↻ New word</button></div><div id="modeLine">Daily puzzle</div><div id="wordCount" style="font-size:11px;color:var(--muted)"></div>
 <div id="board" aria-label="Wordle board"></div>
 <div id="keyboard" aria-label="Keyboard"></div>
 </main>
@@ -116,7 +116,7 @@ const TODAY = etToday();
 function hashStr(s){let h=0;for(let i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))>>>0}return h}
 function dailyAnswer(){ if(DAILY[TODAY]){ try{return atob(DAILY[TODAY]).split('').reverse().join('').toLowerCase()}catch(e){} } const pool=ANSWERS.filter(w=>/^[a-z]{5}$/.test(w)); return pool[hashStr(TODAY)%pool.length]; }
 const DAILY_ANSWER = dailyAnswer(); let ANSWER = DAILY_ANSWER; let mode='daily'; let practiceDeck=[]; let practicePos=0;
-const VALID = new Set([...ANSWERS,...GUESSES].filter(w=>/^[a-z]{5}$/.test(w))); function shuffledPracticeDeck(){ const pool=[...VALID]; for(let i=pool.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; } return pool.slice(0,300); }
+const VALID = new Set([...ANSWERS,...GUESSES].filter(w=>/^[a-z]{5}$/.test(w))); const wordsReady=fetch('words.json').then(r=>r.ok?r.json():null).then(d=>{if(d&&d.words)d.words.split(' ').forEach(w=>{if(/^[a-z]{5}$/.test(w))VALID.add(w)});const el=document.getElementById('wordCount');if(el)el.textContent=VALID.size.toLocaleString()+' valid guesses';}).catch(()=>{}); function shuffledPracticeDeck(){ const pool=[...new Set([...ANSWERS,...GUESSES].filter(w=>/^[a-z]{5}$/.test(w)))]; for(let i=pool.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; } return pool.slice(0,300); }
 const state = {date:TODAY,guesses:[],status:'playing',countedDate:null,stats:{played:0,wins:0,streak:0,maxStreak:0,dist:[0,0,0,0,0,0],lastWin:null,points:0},settings:{dark:false,hc:false}};
 let current='';
 function score(guess, ans){
@@ -161,7 +161,7 @@ function press(k){
   render();
 }
 function shake(){ const row=$('board').children[state.guesses.length]; if(row){ row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake'); } }
-function submit(){
+async function submit(){ await wordsReady;
   if(current.length<5){ toast('Not enough letters'); shake(); return; }
   if(!VALID.has(current) && current!==ANSWER){ toast('Not in word list'); shake(); return; }
   state.guesses.push(current); const guess=current; current='';
