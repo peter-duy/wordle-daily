@@ -9,7 +9,7 @@ for o,v,c in itertools.product(ON2,V,CO2): words.add(o+v+c)
 for o,v,c in itertools.product(ON1,V2,CO2): words.add(o+v+c)
 for o,v,m,v2,f in itertools.product(ON1,V,list('bdfgklmnprstvz'),V,list('bdfgklmnprstx')):
     w=o+v+m+v2+f
-    if hash(w)%3==0: words.add(w)
+    if hash(w)%24==0: words.add(w)
 words=sorted(w for w in words if re.fullmatch(r'[a-z]{5}',w))
 assert 'truck' in words and len(words)>10000, len(words)
 open('words.json','w').write(json.dumps({'words':' '.join(words)}))
