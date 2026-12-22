@@ -68,8 +68,8 @@ main{max-width:520px;margin:0 auto;padding:10px 10px 22px;display:flex;flex-dire
 @property --a{syntax:'<angle>';initial-value:0deg;inherits:false}
 @keyframes rainbowSpin{to{--a:360deg}}
 @keyframes unpack{0%{transform:translateY(46%) scale(.55) rotateY(88deg) rotateZ(-7deg);opacity:0}55%{opacity:1}100%{transform:translateY(0) scale(1) rotateY(0) rotateZ(0);opacity:1}}
-@keyframes floaty{0%,100%{transform:rotateY(-7deg) rotateX(3deg) translateY(0)}50%{transform:rotateY(8deg) rotateX(-3deg) translateY(-9px)}}
-.holo-inner{position:relative;overflow:hidden;border-radius:15px;padding:24px 20px 20px;color:#1c1033;background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(255,240,180,.92) 32%,rgba(180,240,255,.92) 58%,rgba(255,190,240,.94));border:2px solid rgba(255,255,255,.9)}
+@keyframes floaty{0%,100%{transform:rotateY(calc(-7deg + var(--tiltY,0deg))) rotateX(calc(3deg + var(--tiltX,0deg))) translateY(0)}50%{transform:rotateY(calc(8deg + var(--tiltY,0deg))) rotateX(calc(-3deg + var(--tiltX,0deg))) translateY(-9px)}}
+.holo-inner{position:relative;overflow:hidden;border-radius:15px;padding:24px 20px 20px;color:#1c1033;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.95),rgba(255,255,255,0) 42%),linear-gradient(145deg,rgba(255,255,255,.96),rgba(255,240,180,.92) 32%,rgba(180,240,255,.92) 58%,rgba(255,190,240,.94));border:2px solid rgba(255,255,255,.9)}
 .holo-inner::before{content:'';position:absolute;inset:-65%;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.95) 48%,rgba(255,0,200,.35) 52%,rgba(0,220,255,.4) 56%,transparent 66%);transform:translateX(-72%) rotate(8deg);animation:gloss 2.1s ease-in-out 1.05s infinite;pointer-events:none}
 .holo-inner::after{content:'✦ ✧ ✦ ✧ ✦ ✧ ✦ ✧ ✦ ✧ ✦ ✧';position:absolute;inset:0;padding:10px;color:rgba(255,255,255,.95);font-size:19px;letter-spacing:18px;line-height:2.15;text-shadow:0 0 8px #ff00c8,0 0 14px #00c2ff;opacity:.75;animation:sparkleShift 1.6s ease-in-out infinite alternate;pointer-events:none}
 @keyframes gloss{0%{transform:translateX(-72%) rotate(8deg)}55%,100%{transform:translateX(72%) rotate(8deg)}}
@@ -85,7 +85,7 @@ main{max-width:520px;margin:0 auto;padding:10px 10px 22px;display:flex;flex-dire
 @keyframes collectIn{from{opacity:0;transform:translateY(18px) scale(.85)}to{opacity:1;transform:none}}
 .confetti{position:absolute;top:-4vh;width:10px;height:16px;border-radius:3px;z-index:2;animation:confettiFall linear forwards;pointer-events:none}
 @keyframes confettiFall{to{transform:translateY(112vh) rotate(720deg);opacity:.15}}
-@media(prefers-reduced-motion:reduce){.holo-card,.pack,.holo-inner::before,.holo-inner::after,#collectBtn{animation-duration:.01s!important;animation-iteration-count:1!important}}
+.row.almost{animation:almostShake .65s ease}.row.almost .tile{box-shadow:0 0 0 2px rgba(255,180,0,.85),0 0 18px rgba(255,180,0,.75)}@keyframes almostShake{0%,100%{transform:translateX(0) rotate(0)}15%{transform:translateX(-7px) rotate(-1.2deg)}30%{transform:translateX(7px) rotate(1.2deg)}45%{transform:translateX(-5px) rotate(-.8deg)}60%{transform:translateX(5px) rotate(.8deg)}75%{transform:translateX(-3px)}90%{transform:translateX(3px)}}#modeBar{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:9px;flex-wrap:wrap}.mode-btn{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:7px 15px;font-weight:700;font-size:13px}.mode-btn[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}#modeLine{font-size:12px;color:var(--muted);text-align:center;margin-top:6px;min-height:15px}.holo-card{--tiltX:0deg;--tiltY:0deg;--mx:50%;--my:50%;will-change:transform;touch-action:none} @media(prefers-reduced-motion:reduce){.holo-card,.pack,.holo-inner::before,.holo-inner::after,#collectBtn{animation-duration:.01s!important;animation-iteration-count:1!important}}
 @media(max-width:480px){header h1{font-size:28px}.head-side{min-width:76px}.key{height:52px}.tile{font-size:26px}}
 </style>
 </head>
@@ -97,7 +97,7 @@ main{max-width:520px;margin:0 auto;padding:10px 10px 22px;display:flex;flex-dire
 </header>
 <main>
 <div id="dateLine"></div>
-<div id="updatedLine">Updated as of Dec 21, 2026 at 9:40 PM EST</div>
+<div id="updatedLine">Updated as of Dec 21, 2026 at 9:44 PM EST</div><div id="modeBar"><button class="mode-btn" id="dailyBtn" aria-pressed="true">Daily</button><button class="mode-btn" id="practiceBtn" aria-pressed="false">Practice</button><button class="mode-btn" id="newWordBtn" hidden>↻ New word</button></div><div id="modeLine">Daily puzzle</div>
 <div id="board" aria-label="Wordle board"></div>
 <div id="keyboard" aria-label="Keyboard"></div>
 </main>
@@ -115,8 +115,8 @@ function etToday(){ return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Ne
 const TODAY = etToday();
 function hashStr(s){let h=0;for(let i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))>>>0}return h}
 function dailyAnswer(){ if(DAILY[TODAY]){ try{return atob(DAILY[TODAY]).split('').reverse().join('').toLowerCase()}catch(e){} } const pool=ANSWERS.filter(w=>/^[a-z]{5}$/.test(w)); return pool[hashStr(TODAY)%pool.length]; }
-const ANSWER = dailyAnswer();
-const VALID = new Set([...ANSWERS,...GUESSES].filter(w=>/^[a-z]{5}$/.test(w)));
+const DAILY_ANSWER = dailyAnswer(); let ANSWER = DAILY_ANSWER; let mode='daily'; let practiceDeck=[]; let practicePos=0;
+const VALID = new Set([...ANSWERS,...GUESSES].filter(w=>/^[a-z]{5}$/.test(w))); function shuffledPracticeDeck(){ const pool=[...VALID]; for(let i=pool.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; } return pool.slice(0,300); }
 const state = {date:TODAY,guesses:[],status:'playing',countedDate:null,stats:{played:0,wins:0,streak:0,maxStreak:0,dist:[0,0,0,0,0,0],lastWin:null,points:0},settings:{dark:false,hc:false}};
 let current='';
 function score(guess, ans){
@@ -165,10 +165,10 @@ function submit(){
   if(current.length<5){ toast('Not enough letters'); shake(); return; }
   if(!VALID.has(current) && current!==ANSWER){ toast('Not in word list'); shake(); return; }
   state.guesses.push(current); const guess=current; current='';
-  if(guess===ANSWER){ state.status='won'; finish(true); }
-  else if(state.guesses.length>=6){ state.status='lost'; finish(false); }
+  if(guess===ANSWER){ state.status='won'; if(mode==='daily') finish(true); }
+  else if(state.guesses.length>=6){ state.status='lost'; if(mode==='daily') finish(false); }
   render();
-  if(state.status==='won') setTimeout(()=>{ toast(['Genius','Magnificent','Impressive','Splendid','Great','Phew'][state.guesses.length-1],2500); showWinAnimation(); },500);
+  { const scored=score(guess,ANSWER); if(scored.filter(x=>x==='correct').length===4){ const row=$('board').children[state.guesses.length-1]; row.classList.remove('almost'); void row.offsetWidth; row.classList.add('almost'); toast('So close! 4/5 correct',2200); setTimeout(()=>row.classList.remove('almost'),750); } } if(state.status==='won') setTimeout(()=>{ toast(['Genius','Magnificent','Impressive','Splendid','Great','Phew'][state.guesses.length-1],2500); showWinAnimation(); },500);
   if(state.status==='lost') setTimeout(()=>{ toast(ANSWER.toUpperCase(),4000); openStats(); },500);
 }
 function yesterdayStr(){ const d=new Date(TODAY+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()-1); return d.toISOString().slice(0,10); }
@@ -184,12 +184,12 @@ function finish(won){
 function showWinAnimation(){
   const o=$('winOverlay');
   $('holoWord').innerHTML=ANSWER.toUpperCase().split('').map(ch=>'<span>'+ch+'</span>').join('');
-  $('holoMeta').textContent='Solved in '+state.guesses.length+(state.guesses.length===1?' guess':' guesses')+' · '+TODAY;
+  $('holoMeta').textContent=(mode==='practice'?'Practice · ':'')+'Solved in '+state.guesses.length+(state.guesses.length===1?' guess':' guesses')+' · '+TODAY;
   o.querySelectorAll('.confetti').forEach(el=>el.remove());
   const colors=['#ff004c','#ff8a00','#ffee00','#00e676','#00b0ff','#7b2ff7','#ff00c8'];
   for(let i=0;i<80;i++){ const c=document.createElement('div'); c.className='confetti'; c.style.left=Math.random()*100+'vw'; c.style.background=colors[i%colors.length]; c.style.animationDuration=(2.2+Math.random()*2.4)+'s'; c.style.animationDelay=(Math.random()*.9)+'s'; o.appendChild(c); setTimeout(()=>c.remove(),5600); }
   o.hidden=true; void o.offsetWidth; o.hidden=false;
-  $('collectBtn').onclick=()=>{ o.hidden=true; openStats(); };
+  const card=o.querySelector('.holo-card'); const inner=o.querySelector('.holo-inner'); card.style.setProperty('--tiltX','0deg'); card.style.setProperty('--tiltY','0deg'); o.onpointermove=e=>{ const r=card.getBoundingClientRect(); const x=Math.max(-1,Math.min(1,((e.clientX-r.left)/r.width-.5)*2)); const y=Math.max(-1,Math.min(1,((e.clientY-r.top)/r.height-.5)*2)); card.style.setProperty('--tiltY',(x*18)+'deg'); card.style.setProperty('--tiltX',(-y*14)+'deg'); card.style.setProperty('--mx',((x/2+.5)*100)+'%'); card.style.setProperty('--my',((y/2+.5)*100)+'%'); inner.style.setProperty('--mx',((x/2+.5)*100)+'%'); inner.style.setProperty('--my',((y/2+.5)*100)+'%'); }; o.onpointerleave=()=>{ card.style.setProperty('--tiltX','0deg'); card.style.setProperty('--tiltY','0deg'); }; $('collectBtn').onclick=()=>{ o.hidden=true; openStats(); };
 }
 function openStats(){
   const s=state.stats;
@@ -205,7 +205,7 @@ function openStats(){
 function shareText(){
   const emoji={correct:'🟩',present:'🟨',absent:'⬛'};
   const lines=state.guesses.map(g=>score(g,ANSWER).map(x=>emoji[x]).join(''));
-  return 'Wordle '+TODAY+' '+(state.status==='won'?state.guesses.length:'X')+'/6\n\n'+lines.join('\n');
+  return (mode==='practice'?'Wordle Practice':'Wordle '+TODAY)+' '+(state.status==='won'?state.guesses.length:'X')+'/6\n\n'+lines.join('\n');
 }
 $('shareBtn').onclick=async()=>{ const text=shareText(); try{ if(navigator.share){ await navigator.share({text}); } else { await navigator.clipboard.writeText(text); toast('Copied results to clipboard'); } }catch(e){ try{ await navigator.clipboard.writeText(text); toast('Copied results to clipboard'); }catch(_){} } };
 function applySettings(){
@@ -239,7 +239,7 @@ function tickCountdown(){
 }
 setInterval(tickCountdown,1000); tickCountdown();
 $('dateLine').textContent=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'long',month:'long',day:'numeric',year:'numeric'}).format(new Date());
-buildBoard(); buildKeyboard(); applySettings(); render();
+function resetGame(){ state.guesses=[]; state.status='playing'; current=''; document.querySelectorAll('.overlay').forEach(o=>o.hidden=true); render(); } function updateModeUI(){ $('dailyBtn').setAttribute('aria-pressed',mode==='daily'); $('practiceBtn').setAttribute('aria-pressed',mode==='practice'); $('newWordBtn').hidden=mode!=='practice'; $('modeLine').textContent=mode==='practice'?('Practice mode · word '+practicePos+' of '+practiceDeck.length+' · stats not counted'):'Daily puzzle'; } function nextPracticeWord(){ if(!practiceDeck.length||practicePos>=practiceDeck.length){ practiceDeck=shuffledPracticeDeck(); practicePos=0; } ANSWER=practiceDeck[practicePos++]; resetGame(); updateModeUI(); } function setMode(next){ if(next===mode){ if(next==='practice') nextPracticeWord(); return; } mode=next; if(mode==='practice'){ practiceDeck=shuffledPracticeDeck(); practicePos=0; nextPracticeWord(); } else { ANSWER=DAILY_ANSWER; resetGame(); updateModeUI(); } } $('dailyBtn').onclick=()=>setMode('daily'); $('practiceBtn').onclick=()=>setMode('practice'); $('newWordBtn').onclick=()=>{ if(mode==='practice') nextPracticeWord(); }; buildBoard(); buildKeyboard(); applySettings(); updateModeUI(); render();
 </script>
 </body>
 </html>
