@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y wamerican-large wbritish-large
+      - run: sudo apt-get update && sudo apt-get install -y wamerican-huge wbritish-huge wcanadian-huge
       - run: python3 generate_words.py
       - run: |
           git config user.name github-actions
