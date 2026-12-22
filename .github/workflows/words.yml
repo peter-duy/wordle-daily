@@ -1,0 +1,19 @@
+name: words
+on:
+  workflow_dispatch:
+  push:
+    paths: [generate_words.py]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: PYTHONHASHSEED=0 python3 generate_words.py
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add words.json
+          git diff --cached --quiet || git commit -m 'Generate words.json'
+          git push
